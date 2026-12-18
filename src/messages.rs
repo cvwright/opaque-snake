@@ -271,13 +271,13 @@ impl SessionKeys {
 
 #[pymethods]
 impl SessionKeys {
-    /// 64-byte shared session key.
+    /// 48-byte shared session key.
     #[getter]
     fn session_key<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
         PyBytes::new(py, &self.session_key)
     }
 
-    /// 64-byte export key (may not be available on server side).
+    /// 48-byte export key (may not be available on server side).
     #[getter]
     fn export_key<'py>(&self, py: Python<'py>) -> Option<Bound<'py, PyBytes>> {
         self.export_key.as_ref().map(|k| PyBytes::new(py, k))

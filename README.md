@@ -4,6 +4,10 @@ Python bindings for the OPAQUE password-authenticated key exchange protocol.
 
 OPAQUE is an asymmetric password-authenticated key exchange (aPAKE) protocol that enables secure password-based authentication without exposing plaintext credentials to the server. This library wraps the Rust [opaque-ke](https://github.com/facebook/opaque-ke) implementation.
 
+The cipher suite uses NIST P-384 for the OPRF and 3DH key exchange, SHA-384, and Argon2 for key stretching. Export keys and session keys are 48 bytes long.
+
+> **Breaking change from Ristretto255:** P-384 is not wire- or storage-compatible with the previous Ristretto255/SHA-512 suite. Existing server setups, password files, protocol messages, and in-flight client/server states cannot be reused. Create a new server setup and re-register each user, or run both suites during a planned migration. Export keys also change, so data encrypted with an old export key must be decrypted and re-encrypted before the old credentials are discarded.
+
 ## Quick Start
 
 ### Registration
@@ -26,7 +30,7 @@ response = server.create_registration_response(request, "user@example.com")
 result = client.finish_registration(response, state, "password123")
 
 # Client gets an export key for client-side encryption
-export_key = result.export_key  # 64 bytes, derived from password
+export_key = result.export_key  # 48 bytes, derived from password
 
 # Server stores the password file
 password_file = server.finish_registration(result.upload)
@@ -61,7 +65,7 @@ server_keys = server.finish_login(result.finalization, server_state)
 assert result.session_keys.session_key == server_keys.session_key
 
 # Client can also retrieve the export key (same as during registration)
-export_key = result.session_keys.export_key  # 64 bytes
+export_key = result.session_keys.export_key  # 48 bytes
 ```
 
 ### Export Keys
@@ -82,7 +86,7 @@ result = client.finish_registration(resp, state, "password123")
 password_file = server.finish_registration(result.upload)
 
 # Use export_key to encrypt user data client-side
-export_key = result.export_key  # 64 bytes
+export_key = result.export_key  # 48 bytes
 # encrypted_data = encrypt(user_secret_data, export_key)
 # Store encrypted_data on server - server cannot decrypt it
 

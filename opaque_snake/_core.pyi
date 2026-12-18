@@ -107,12 +107,12 @@ class SessionKeys:
     """Keys derived from a successful authentication."""
     @property
     def session_key(self) -> bytes:
-        """64-byte shared session key."""
+        """48-byte shared session key."""
         ...
 
     @property
     def export_key(self) -> Optional[bytes]:
-        """64-byte export key (may not be available on server side)."""
+        """48-byte export key (may not be available on server side)."""
         ...
 
 class RegistrationResult:
