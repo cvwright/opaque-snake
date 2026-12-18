@@ -3,7 +3,7 @@ opaque-snake: Pythonic OPAQUE password-authenticated key exchange.
 
 This library provides Python bindings for the OPAQUE protocol (RFC 9807),
 enabling secure password-based authentication without exposing passwords
-to the server.
+to the server. It uses NIST P-384, SHA-384, and Argon2.
 
 Example usage:
     >>> from opaque_snake import OpaqueServer, OpaqueClient

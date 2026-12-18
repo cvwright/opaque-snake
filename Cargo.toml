@@ -11,7 +11,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 pyo3 = { version = "0.23", features = ["extension-module", "abi3-py39"] }
-opaque-ke = { version = "4.1.0-pre.1", default-features = false, features = ["ristretto255", "argon2"] }
+opaque-ke = { version = "4.1.0-pre.1", default-features = false, features = ["argon2"] }
+p384 = { version = "0.13", default-features = false, features = ["hash2curve", "voprf"] }
 rand = "0.8"
 sha2 = "0.10"
 thiserror = "2.0"
