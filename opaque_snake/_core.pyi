@@ -1,6 +1,6 @@
 """Type stubs for the opaque-snake Rust extension module."""
 
-from typing import Optional
+from typing import ClassVar, Optional, Union
 
 # Exceptions
 class OpaqueError(Exception):
@@ -8,83 +8,98 @@ class OpaqueError(Exception):
     ...
 
 class ProtocolError(OpaqueError):
-    """Error in the protocol flow (invalid state, wrong order)."""
+    """Error in the protocol flow, suite mismatch, or invalid state."""
     ...
 
 class AuthenticationError(OpaqueError):
-    """Authentication failed (wrong password or tampered message)."""
+    """Authentication failed (wrong password, context, or tampered message)."""
     ...
 
 class SerializationError(OpaqueError):
-    """Failed to serialize or deserialize a message or file."""
+    """Invalid envelope, encoding, message kind, or cipher suite."""
     ...
+
+# Cipher suites
+class CipherSuite:
+    """Supported cipher-suite identifiers."""
+
+    P384_SHA384_3DH_ARGON2_V1: ClassVar["CipherSuite"]
+    P521_SHA512_3DH_ARGON2_V1: ClassVar["CipherSuite"]
+
+    @property
+    def value(self) -> str:
+        """Canonical string identifier."""
+        ...
+
+    def __str__(self) -> str: ...
+    def __int__(self) -> int: ...
+    def __hash__(self) -> int: ...
+
+    @staticmethod
+    def from_value(value: str) -> "CipherSuite":
+        """Construct a suite from its canonical string identifier."""
+        ...
+
+SuiteLike = Union[CipherSuite, str]
 
 # Message types
 class RegistrationRequest:
     """Client's initial registration message."""
+    @property
+    def suite(self) -> CipherSuite: ...
     def to_bytes(self) -> bytes:
-        """Serialize for network transmission."""
+        """Serialize to a versioned, suite-identified envelope."""
         ...
 
     @staticmethod
     def from_bytes(data: bytes) -> "RegistrationRequest":
-        """Deserialize from network transmission."""
+        """Strictly deserialize a versioned envelope."""
         ...
 
 class RegistrationResponse:
     """Server's registration response message."""
-    def to_bytes(self) -> bytes:
-        """Serialize for network transmission."""
-        ...
+    @property
+    def suite(self) -> CipherSuite: ...
+    def to_bytes(self) -> bytes: ...
 
     @staticmethod
-    def from_bytes(data: bytes) -> "RegistrationResponse":
-        """Deserialize from network transmission."""
-        ...
+    def from_bytes(data: bytes) -> "RegistrationResponse": ...
 
 class RegistrationUpload:
     """Client's final registration message."""
-    def to_bytes(self) -> bytes:
-        """Serialize for network transmission."""
-        ...
+    @property
+    def suite(self) -> CipherSuite: ...
+    def to_bytes(self) -> bytes: ...
 
     @staticmethod
-    def from_bytes(data: bytes) -> "RegistrationUpload":
-        """Deserialize from network transmission."""
-        ...
+    def from_bytes(data: bytes) -> "RegistrationUpload": ...
 
 class CredentialRequest:
     """Client's initial login message."""
-    def to_bytes(self) -> bytes:
-        """Serialize for network transmission."""
-        ...
+    @property
+    def suite(self) -> CipherSuite: ...
+    def to_bytes(self) -> bytes: ...
 
     @staticmethod
-    def from_bytes(data: bytes) -> "CredentialRequest":
-        """Deserialize from network transmission."""
-        ...
+    def from_bytes(data: bytes) -> "CredentialRequest": ...
 
 class CredentialResponse:
     """Server's login response message."""
-    def to_bytes(self) -> bytes:
-        """Serialize for network transmission."""
-        ...
+    @property
+    def suite(self) -> CipherSuite: ...
+    def to_bytes(self) -> bytes: ...
 
     @staticmethod
-    def from_bytes(data: bytes) -> "CredentialResponse":
-        """Deserialize from network transmission."""
-        ...
+    def from_bytes(data: bytes) -> "CredentialResponse": ...
 
 class CredentialFinalization:
     """Client's final login message."""
-    def to_bytes(self) -> bytes:
-        """Serialize for network transmission."""
-        ...
+    @property
+    def suite(self) -> CipherSuite: ...
+    def to_bytes(self) -> bytes: ...
 
     @staticmethod
-    def from_bytes(data: bytes) -> "CredentialFinalization":
-        """Deserialize from network transmission."""
-        ...
+    def from_bytes(data: bytes) -> "CredentialFinalization": ...
 
 # Stored types
 class PasswordFile:
@@ -93,30 +108,38 @@ class PasswordFile:
     This must be stored securely on the server. It contains no
     information that would allow recovering the user's password.
     """
+    @property
+    def suite(self) -> CipherSuite: ...
     def to_bytes(self) -> bytes:
-        """Serialize for storage."""
+        """Serialize to a versioned, suite-identified envelope."""
         ...
 
     @staticmethod
     def from_bytes(data: bytes) -> "PasswordFile":
-        """Deserialize from storage."""
+        """Strictly deserialize a versioned envelope."""
         ...
 
 # Result types
 class SessionKeys:
     """Keys derived from a successful authentication."""
     @property
+    def suite(self) -> CipherSuite: ...
+
+    @property
     def session_key(self) -> bytes:
-        """64-byte shared session key."""
+        """48-byte P-384 or 64-byte P-521 shared session key."""
         ...
 
     @property
     def export_key(self) -> Optional[bytes]:
-        """64-byte export key (may not be available on server side)."""
+        """48-byte P-384 or 64-byte P-521 export key; client-side only."""
         ...
 
 class RegistrationResult:
     """Result of completing client registration."""
+    @property
+    def suite(self) -> CipherSuite: ...
+
     @property
     def upload(self) -> RegistrationUpload:
         """Message to send to server to complete registration."""
@@ -124,16 +147,19 @@ class RegistrationResult:
 
     @property
     def export_key(self) -> bytes:
-        """Export key that can be used for additional key derivation."""
+        """Export key tied to this specific registration."""
         ...
 
     @property
     def server_s_pk(self) -> bytes:
-        """Server's static public key."""
+        """Compressed server public key: 49 bytes for P-384, 67 for P-521."""
         ...
 
 class LoginResult:
     """Result of completing client login."""
+    @property
+    def suite(self) -> CipherSuite: ...
+
     @property
     def finalization(self) -> CredentialFinalization:
         """Message to send to server to complete login."""
@@ -144,48 +170,49 @@ class LoginResult:
         """Derived session keys."""
         ...
 
-# State types (opaque, single-use)
+# State types (opaque, single-use, and not serializable)
 class ClientRegistrationState:
-    """Opaque state for client registration.
+    """Single-use, non-serializable client registration state.
 
-    This state can only be used once. Do not serialize.
+    Finish attempts consume state after validation; suite mismatches do not.
     """
-    ...
+    @property
+    def suite(self) -> CipherSuite: ...
 
 class ClientLoginState:
-    """Opaque state for client login.
+    """Single-use, non-serializable client login state.
 
-    This state can only be used once. Do not serialize.
+    Success and authentication failure consume state; suite mismatches do not.
     """
-    ...
+    @property
+    def suite(self) -> CipherSuite: ...
 
 class ServerLoginState:
-    """Opaque state for server login.
+    """Single-use, non-serializable server login state.
 
-    This state can only be used once. Do not serialize.
+    Success and authentication failure consume state; suite mismatches do not.
     """
-    ...
+    @property
+    def suite(self) -> CipherSuite: ...
 
 # Core classes
 class OpaqueServer:
-    """Server-side OPAQUE protocol handler.
+    """Server-side OPAQUE protocol handler for one cipher suite."""
 
-    The server maintains a ServerSetup that should be persisted across
-    restarts. User password files are stored separately.
-    """
-    def __init__(self, setup_bytes: Optional[bytes] = None) -> None:
-        """Create a new server or restore from serialized setup.
-
-        Args:
-            setup_bytes: Previously serialized server setup, or None to create new.
-        """
+    def __init__(self, suite: Optional[SuiteLike] = None) -> None:
+        """Create a new setup; the default suite is P-384."""
         ...
 
-    def export_setup(self) -> bytes:
-        """Serialize the server setup for persistent storage.
+    @staticmethod
+    def from_bytes(data: bytes) -> "OpaqueServer":
+        """Restore a setup from a strict, suite-identified envelope."""
+        ...
 
-        This contains the server's private key and must be kept secret.
-        """
+    @property
+    def suite(self) -> CipherSuite: ...
+
+    def export_setup(self) -> bytes:
+        """Serialize the secret server setup for persistent storage."""
         ...
 
     def create_registration_response(
@@ -193,26 +220,11 @@ class OpaqueServer:
         request: RegistrationRequest,
         user_id: str,
     ) -> RegistrationResponse:
-        """Process a client registration request.
-
-        Args:
-            request: The client's registration request message.
-            user_id: Unique identifier for this user (e.g., username or email).
-
-        Returns:
-            Response to send back to the client.
-        """
+        """Process a client registration request."""
         ...
 
     def finish_registration(self, upload: RegistrationUpload) -> PasswordFile:
-        """Complete registration and create a password file.
-
-        Args:
-            upload: The client's registration upload message.
-
-        Returns:
-            Password file to store for this user.
-        """
+        """Complete registration and create a password file."""
         ...
 
     def create_credential_response(
@@ -221,16 +233,7 @@ class OpaqueServer:
         user_id: str,
         password_file: PasswordFile,
     ) -> tuple[CredentialResponse, ServerLoginState]:
-        """Process a client login request.
-
-        Args:
-            request: The client's credential request message.
-            user_id: The user's identifier (must match registration).
-            password_file: The stored password file for this user.
-
-        Returns:
-            Tuple of (response to send to client, server state for finish_login).
-        """
+        """Process a client login request."""
         ...
 
     def finish_login(
@@ -238,42 +241,24 @@ class OpaqueServer:
         finalization: CredentialFinalization,
         state: ServerLoginState,
     ) -> SessionKeys:
-        """Complete the login and derive session keys.
-
-        Args:
-            finalization: The client's credential finalization message.
-            state: The server state from create_credential_response.
-
-        Returns:
-            Session keys shared with the client.
-
-        Raises:
-            AuthenticationError: If authentication fails.
-            ProtocolError: If state has already been used.
-        """
+        """Complete login and derive session keys."""
         ...
 
 class OpaqueClient:
-    """Client-side OPAQUE protocol handler.
+    """Client-side OPAQUE protocol handler for one cipher suite."""
 
-    Clients do not need persistent state between sessions.
-    """
-    def __init__(self) -> None:
-        """Create a new client."""
+    def __init__(self, suite: Optional[SuiteLike] = None) -> None:
+        """Create a client; the default suite is P-384."""
         ...
+
+    @property
+    def suite(self) -> CipherSuite: ...
 
     def start_registration(
         self,
         password: str,
     ) -> tuple[RegistrationRequest, ClientRegistrationState]:
-        """Begin the registration process.
-
-        Args:
-            password: The user's password.
-
-        Returns:
-            Tuple of (request to send to server, client state for finish).
-        """
+        """Begin the registration process."""
         ...
 
     def finish_registration(
@@ -282,33 +267,14 @@ class OpaqueClient:
         state: ClientRegistrationState,
         password: str,
     ) -> RegistrationResult:
-        """Complete registration with the server's response.
-
-        Args:
-            response: The server's registration response.
-            state: The client state from start_registration.
-            password: The same password used in start_registration.
-
-        Returns:
-            Registration result containing the upload message and export key.
-
-        Raises:
-            ProtocolError: If state has already been used.
-        """
+        """Complete registration with the server's response."""
         ...
 
     def start_login(
         self,
         password: str,
     ) -> tuple[CredentialRequest, ClientLoginState]:
-        """Begin the login process.
-
-        Args:
-            password: The user's password.
-
-        Returns:
-            Tuple of (request to send to server, client state for finish).
-        """
+        """Begin the login process."""
         ...
 
     def finish_login(
@@ -317,18 +283,5 @@ class OpaqueClient:
         state: ClientLoginState,
         password: str,
     ) -> LoginResult:
-        """Complete login with the server's response.
-
-        Args:
-            response: The server's credential response.
-            state: The client state from start_login.
-            password: The same password used in start_login.
-
-        Returns:
-            Login result containing session keys and finalization message.
-
-        Raises:
-            AuthenticationError: If authentication fails (wrong password).
-            ProtocolError: If state has already been used.
-        """
+        """Complete login with the server's response."""
         ...

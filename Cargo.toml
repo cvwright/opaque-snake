@@ -1,6 +1,6 @@
 [package]
 name = "opaque-snake"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Python bindings for the OPAQUE password-authenticated key exchange protocol"
@@ -10,8 +10,10 @@ name = "_core"
 crate-type = ["cdylib"]
 
 [dependencies]
-pyo3 = { version = "0.23", features = ["extension-module", "abi3-py39"] }
-opaque-ke = { version = "4.1.0-pre.1", default-features = false, features = ["ristretto255", "argon2"] }
+pyo3 = { version = "0.23", features = ["abi3-py39"] }
+opaque-ke = { version = "4.1.0-pre.1", default-features = false, features = ["argon2"] }
+p384 = { version = "0.13", default-features = false, features = ["hash2curve", "voprf"] }
+p521 = { version = "0.13.3", default-features = false, features = ["hash2curve", "voprf"] }
 rand = "0.8"
 sha2 = "0.10"
 thiserror = "2.0"
