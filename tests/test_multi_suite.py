@@ -1,21 +1,30 @@
 """End-to-end and negative tests for versioned multi-suite envelopes."""
 
+import copy
+import pickle
+
 import pytest
 
 from opaque_snake import (
     AuthenticationError,
     CipherSuite,
+    ClientLoginState,
+    ClientRegistrationState,
     CredentialFinalization,
     CredentialRequest,
     CredentialResponse,
+    LoginResult,
     OpaqueClient,
     OpaqueServer,
     PasswordFile,
     ProtocolError,
     RegistrationRequest,
     RegistrationResponse,
+    RegistrationResult,
     RegistrationUpload,
     SerializationError,
+    ServerLoginState,
+    SessionKeys,
 )
 
 P384 = CipherSuite.P384_SHA384_3DH_ARGON2_V1
@@ -135,6 +144,70 @@ def test_suite_registry_defaults_and_string_constructors():
         OpaqueClient("unknown")
     with pytest.raises(ValueError):
         OpaqueServer("unknown")
+
+
+@pytest.mark.parametrize("suite", [P384, P521], ids=["p384", "p521"])
+def test_suite_copy_and_pickle_preserve_identity(suite):
+    assert copy.copy(suite) is suite
+    assert copy.deepcopy(suite) is suite
+
+    for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
+        payload = pickle.dumps(suite, protocol=protocol)
+        assert pickle.loads(payload) is suite
+
+
+@pytest.mark.parametrize(
+    "cls",
+    [
+        CipherSuite,
+        OpaqueClient,
+        OpaqueServer,
+        RegistrationRequest,
+        RegistrationResponse,
+        RegistrationUpload,
+        CredentialRequest,
+        CredentialResponse,
+        CredentialFinalization,
+        PasswordFile,
+        ClientRegistrationState,
+        ClientLoginState,
+        ServerLoginState,
+        SessionKeys,
+        RegistrationResult,
+        LoginResult,
+    ],
+    ids=lambda cls: cls.__name__,
+)
+def test_native_classes_use_public_module(cls):
+    assert cls.__module__ == "opaque_snake"
+
+
+def test_stateful_native_objects_remain_unpicklable():
+    client = OpaqueClient()
+    server = OpaqueServer()
+    registration, password_file = register(client, server, P384)
+    login_result, _ = login(client, server, P384, password_file)
+    registration_request, registration_state = client.start_registration("password")
+    login_request, login_state = client.start_login("password")
+
+    objects = (
+        client,
+        server,
+        registration_request,
+        registration_state,
+        login_request,
+        login_state,
+        password_file,
+        registration,
+        registration.upload,
+        login_result,
+        login_result.finalization,
+        login_result.session_keys,
+    )
+    for obj in objects:
+        for operation in (copy.copy, copy.deepcopy, pickle.dumps):
+            with pytest.raises(TypeError, match="cannot pickle"):
+                operation(obj)
 
 
 @pytest.mark.parametrize("suite,key_len,point_len,setup_len", SUITE_CASES)

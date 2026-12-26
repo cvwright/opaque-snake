@@ -18,7 +18,7 @@ macro_rules! define_suite_message {
         }
 
         $(#[$meta])*
-        #[pyclass]
+        #[pyclass(module = "opaque_snake")]
         #[derive(Clone)]
         pub struct $name {
             inner: $inner,
@@ -189,7 +189,7 @@ macro_rules! define_suite_state {
         }
 
         $(#[$meta])*
-        #[pyclass]
+        #[pyclass(module = "opaque_snake")]
         pub struct $name {
             suite: CipherSuite,
             inner: Option<$inner>,
@@ -269,7 +269,7 @@ define_suite_state!(
 );
 
 /// Keys derived from a successful authentication.
-#[pyclass]
+#[pyclass(module = "opaque_snake")]
 #[derive(Clone)]
 pub struct SessionKeys {
     suite: CipherSuite,
@@ -313,7 +313,7 @@ impl SessionKeys {
 }
 
 /// Result of completing client registration.
-#[pyclass]
+#[pyclass(module = "opaque_snake")]
 pub struct RegistrationResult {
     upload: RegistrationUpload,
     export_key: Vec<u8>,
@@ -362,7 +362,7 @@ impl RegistrationResult {
 }
 
 /// Result of completing client login.
-#[pyclass]
+#[pyclass(module = "opaque_snake")]
 pub struct LoginResult {
     finalization: CredentialFinalization,
     session_keys: SessionKeys,

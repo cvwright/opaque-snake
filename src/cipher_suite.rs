@@ -8,7 +8,7 @@ pub const FRAMING_VERSION: u8 = 1;
 const LOGIN_CONTEXT_PREFIX: &[u8] = b"opaque-snake-login-context\x00";
 
 /// Cipher suites supported by opaque-snake.
-#[pyclass]
+#[pyclass(module = "opaque_snake")]
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 #[repr(u16)]
 pub enum CipherSuite {
@@ -33,6 +33,13 @@ impl CipherSuite {
         match self {
             Self::P384 => "p384-sha384-3dh-argon2-v1",
             Self::P521 => "p521-sha512-3dh-argon2-v1",
+        }
+    }
+
+    const fn variant_name(self) -> &'static str {
+        match self {
+            Self::P384 => "P384_SHA384_3DH_ARGON2_V1",
+            Self::P521 => "P521_SHA512_3DH_ARGON2_V1",
         }
     }
 
@@ -145,6 +152,13 @@ impl CipherSuite {
     fn from_value(value: &str) -> PyResult<Self> {
         Self::from_canonical_name(value)
             .ok_or_else(|| PyValueError::new_err(format!("Unknown cipher suite: {value}")))
+    }
+
+    /// Reconstruct through the class attribute to preserve member identity.
+    fn __reduce__(&self, py: Python<'_>) -> PyResult<(PyObject, (PyObject, &'static str))> {
+        let getattr = py.import("builtins")?.getattr("getattr")?.unbind();
+        let class = py.get_type::<Self>().into_any().unbind();
+        Ok((getattr, (class, self.variant_name())))
     }
 }
 

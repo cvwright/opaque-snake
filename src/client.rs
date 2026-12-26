@@ -12,7 +12,7 @@ use crate::messages::{
 };
 
 /// Client-side OPAQUE protocol handler for one cipher suite.
-#[pyclass]
+#[pyclass(module = "opaque_snake")]
 pub struct OpaqueClient {
     suite: CipherSuite,
     #[cfg(test)]

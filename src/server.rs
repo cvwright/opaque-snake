@@ -29,7 +29,7 @@ impl ServerSetupInner {
 ///
 /// The server maintains a suite-specific ServerSetup that should be persisted
 /// across restarts. User password files are stored separately.
-#[pyclass]
+#[pyclass(module = "opaque_snake")]
 pub struct OpaqueServer {
     setup: ServerSetupInner,
     #[cfg(test)]
