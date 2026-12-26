@@ -2,6 +2,8 @@ use pyo3::create_exception;
 use pyo3::prelude::*;
 use thiserror::Error;
 
+use crate::cipher_suite::CipherSuite;
+
 // Define Python exception hierarchy
 create_exception!(opaque_snake, OpaqueError, pyo3::exceptions::PyException);
 create_exception!(opaque_snake, ProtocolError, OpaqueError);
@@ -19,6 +21,18 @@ pub enum OpaqueSnakeError {
 
     #[error("Serialization error: {0}")]
     Serialization(String),
+}
+
+pub fn require_suite(expected: CipherSuite, actual: CipherSuite) -> Result<(), OpaqueSnakeError> {
+    if expected == actual {
+        Ok(())
+    } else {
+        Err(OpaqueSnakeError::Protocol(format!(
+            "Cipher suite mismatch: expected {}, got {}",
+            expected.canonical_name(),
+            actual.canonical_name()
+        )))
+    }
 }
 
 impl From<OpaqueSnakeError> for PyErr {

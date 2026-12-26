@@ -44,7 +44,7 @@ class TestRegistrationFlow:
 
         # Serialize and deserialize
         request_bytes = request.to_bytes()
-        assert len(request_bytes) == 49  # Compressed P-384 blinded element
+        assert len(request_bytes) == 59  # 10-byte envelope + P-384 blinded element
 
         restored = RegistrationRequest.from_bytes(request_bytes)
 
@@ -123,7 +123,7 @@ class TestServerPersistence:
         password_file = server1.finish_registration(result.upload)
 
         # Create new server from saved setup
-        server2 = OpaqueServer(setup_bytes)
+        server2 = OpaqueServer.from_bytes(setup_bytes)
 
         # Login should work with the restored server
         login_req, login_state = client.start_login("password")
@@ -237,5 +237,6 @@ class TestExportKey:
         assert login_export_key is not None
         assert len(login_export_key) == 48
 
-        # Export keys should be the same (deterministic from password)
+        # Login against the same registration recovers the same export key.
+        # Re-registering, even with the same password, creates a different key.
         assert registration_export_key == login_export_key

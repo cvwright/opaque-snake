@@ -2,10 +2,12 @@ use pyo3::prelude::*;
 
 mod cipher_suite;
 mod client;
+mod envelope;
 mod errors;
 mod messages;
 mod server;
 
+use cipher_suite::CipherSuite;
 use client::OpaqueClient;
 use messages::{
     ClientLoginState, ClientRegistrationState, CredentialFinalization, CredentialRequest,
@@ -18,6 +20,7 @@ use server::OpaqueServer;
 #[pymodule]
 fn _core(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     // Core classes
+    m.add_class::<CipherSuite>()?;
     m.add_class::<OpaqueServer>()?;
     m.add_class::<OpaqueClient>()?;
 

@@ -1,6 +1,7 @@
 # Rust
 /target/
-Cargo.lock
+# Pin cryptographic dependencies for reproducible wheel builds.
+!Cargo.lock
 
 # Python
 __pycache__/
