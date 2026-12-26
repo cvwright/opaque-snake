@@ -75,10 +75,11 @@ Both initial suites use the profile currently obtained from
 - Parallelism `1`.
 - The salt and output-length behavior currently implemented by `opaque-ke`.
 
-The implementation should construct these parameters explicitly and add test
-vectors rather than relying on dependency defaults. A dependency upgrade must
-not silently change a released suite. Any parameter change requires a new
-suite ID/version.
+These parameters are the intended OWASP minimum floor for suite v1, not a
+per-installation default. The implementation constructs them explicitly and
+uses test vectors rather than relying on dependency defaults. A dependency
+upgrade must not silently change a released suite. Raising the floor or changing
+any other parameter requires a new suite ID/version and re-registration.
 
 P-521 uses SHA-512; there is no SHA-521.
 
@@ -379,10 +380,13 @@ application's responsibility.
   dependency updates cannot silently change a released suite.
 - Run Rust tests and Python pytest in pull-request CI; wheel building alone is
   not sufficient.
-- Build the native Linux wheel, install that exact artifact in an isolated
-  environment, run the Python tests against it, and upload the same artifact.
-- Make the release job depend on the test job so the tested native artifact is
-  the artifact released.
+- Build the native Linux wheel and upload it immediately after building, before
+  any test dependencies are installed.
+- Download that original artifact in a separate test job, install and test it in
+  an isolated environment, and give the test job no upload step.
+- Make release depend on both jobs so it publishes the original tested artifact,
+  not a file that test code could modify. Pin actions to commit SHAs, disable
+  persisted checkout credentials, and use PyPI trusted publishing.
 
 ## 11. Implementation sequence and PR scope
 

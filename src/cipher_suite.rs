@@ -181,6 +181,9 @@ impl OpaqueCipherSuite for P521CipherSuite {
 }
 
 /// Construct the explicit Argon2 profile identified by suite version 1.
+///
+/// This is the intended OWASP minimum floor for v1, not a per-installation
+/// default. Raising it requires a new suite ID and re-registration.
 pub fn argon2_profile() -> opaque_ke::argon2::Argon2<'static> {
     let params = opaque_ke::argon2::Params::new(19 * 1024, 2, 1, None)
         .expect("the version-1 Argon2 parameters are valid");
